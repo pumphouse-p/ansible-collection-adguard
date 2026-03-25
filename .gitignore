@@ -515,3 +515,6 @@ tests/integration/cloud-config-*.ini
 
 # VSCode
 .vscode
+
+# Builds
+*.tar.gz
