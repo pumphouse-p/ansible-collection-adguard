@@ -1,0 +1,89 @@
+---
+# AdGuard Home API Test Playbook
+# Use this to validate your credentials and test basic functionality
+
+- name: Test AdGuard Home Connection
+  hosts: localhost
+  gather_facts: false
+  vars:
+    adguard_username: "{{ lookup('env', 'ADGUARD_USERNAME') | default('admin') }}"
+    adguard_password: "{{ lookup('env', 'ADGUARD_PASSWORD') }}"
+    adguard_url: "{{ lookup('env', 'ADGUARD_URL') | default('http://localhost:3000') }}"
+
+  tasks:
+    - name: Verify credentials are set
+      ansible.builtin.assert:
+        that:
+          - adguard_username is defined
+          - adguard_username | length > 0
+          - adguard_password is defined
+          - adguard_password | length > 0
+        fail_msg: "ADGUARD_USERNAME and ADGUARD_PASSWORD must be set"
+        success_msg: "Credentials found"
+
+    - name: Test API connection - Get status
+      pumphouse_p.adguard.adguard_home_info:
+        username: "{{ adguard_username }}"
+        password: "{{ adguard_password }}"
+        url: "{{ adguard_url }}"
+      register: info
+      failed_when: false
+
+    - name: Verify API connection successful
+      ansible.builtin.assert:
+        that:
+          - info is succeeded
+          - info.status is defined
+        fail_msg: "Failed to connect to AdGuard Home. Check your credentials and URL."
+        success_msg: "Successfully connected to AdGuard Home"
+
+    - name: Display AdGuard Home information
+      ansible.builtin.debug:
+        msg: |
+          ========================================
+          AdGuard Home Information
+          ========================================
+
+          Version:            {{ info.status.version | default('Unknown') }}
+          DNS Port:           {{ info.status.dns_port | default('53') }}
+          HTTP Port:          {{ info.status.http_port | default('3000') }}
+          Protection Enabled: {{ info.status.protection_enabled | default('Unknown') }}
+
+          Statistics:
+          - Total DNS Queries:    {{ info.statistics.num_dns_queries | default(0) }}
+          - Blocked Queries:      {{ info.statistics.num_blocked_filtering | default(0) }}
+          - Safebrowsing Blocks:  {{ info.statistics.num_replaced_safebrowsing | default(0) }}
+          - Parental Blocks:      {{ info.statistics.num_replaced_parental | default(0) }}
+          - Avg Processing Time:  {{ info.statistics.avg_processing_time | default(0) }}ms
+
+          Filtering:
+          - Filtering Enabled:    {{ info.filtering_status.enabled | default('Unknown') }}
+          - User Rules Count:     {{ info.filtering_status.user_rules | default([]) | length }}
+
+          Protection:
+          - Parental Control:     {{ info.protection_status.parental_enabled | default('Unknown') }}
+          - Safe Browsing:        {{ info.protection_status.safebrowsing_enabled | default('Unknown') }}
+          - Safe Search:          {{ info.protection_status.safesearch_enabled | default('Unknown') }}
+
+          ========================================
+
+    - name: Summary
+      ansible.builtin.debug:
+        msg: |
+          ========================================
+          API Test Summary
+          ========================================
+
+          ✓ API connection successful
+          ✓ AdGuard Home version {{ info.status.version | default('Unknown') }}
+          ✓ {{ info.statistics.num_dns_queries | default(0) }} queries processed
+          ✓ {{ info.statistics.num_blocked_filtering | default(0) }} queries blocked
+
+          You can now use the AdGuard Home modules!
+
+          Next steps:
+          1. Review examples in docs/examples/
+          2. Run adguard_home_complete_setup.yml for a full demo
+          3. Check module docs: ansible-doc pumphouse_p.adguard.<module_name>
+
+          ========================================

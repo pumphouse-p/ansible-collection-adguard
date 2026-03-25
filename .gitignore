@@ -518,3 +518,5 @@ tests/integration/cloud-config-*.ini
 
 # Builds
 *.tar.gz
+
+openapi.json

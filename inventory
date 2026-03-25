@@ -1,0 +1,16 @@
+# Ansible Inventory for AdGuard Home Testing
+
+[local]
+localhost ansible_connection=local
+
+[adguard]
+# Add your AdGuard Home server(s) here
+# Example:
+# adguard-server ansible_host=192.168.1.1 ansible_user=admin
+
+[adguard:vars]
+# AdGuard Home connection settings
+# These can be overridden with environment variables or vault
+adguard_username=admin
+# adguard_password=SET_IN_VAULT_OR_ENV
+adguard_url=http://localhost:3000

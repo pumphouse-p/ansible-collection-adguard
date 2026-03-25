@@ -1,0 +1,207 @@
+---
+# Complete AdGuard Home Setup Example
+# This playbook demonstrates all AdGuard Home modules
+
+- name: Configure AdGuard Home
+  hosts: localhost
+  gather_facts: false
+  vars:
+    adguard_username: "{{ lookup('env', 'ADGUARD_USERNAME') | default('admin') }}"
+    adguard_password: "{{ lookup('env', 'ADGUARD_PASSWORD') }}"
+    adguard_url: "{{ lookup('env', 'ADGUARD_URL') | default('http://localhost:3000') }}"
+
+  tasks:
+    # Get current status
+    - name: Get AdGuard Home status
+      pumphouse_p.adguard.adguard_home_info:
+        username: "{{ adguard_username }}"
+        password: "{{ adguard_password }}"
+        url: "{{ adguard_url }}"
+      register: adguard_info
+
+    - name: Display current status
+      ansible.builtin.debug:
+        msg: |
+          Version: {{ adguard_info.status.version }}
+          Total Queries: {{ adguard_info.statistics.num_dns_queries }}
+          Blocked: {{ adguard_info.statistics.num_blocked_filtering }}
+
+    # Enable protection features
+    - name: Enable all protection features
+      pumphouse_p.adguard.adguard_home_protection:
+        username: "{{ adguard_username }}"
+        password: "{{ adguard_password }}"
+        url: "{{ adguard_url }}"
+        parental_enabled: true
+        safebrowsing_enabled: true
+        safesearch_enabled: true
+
+    # Configure filtering
+    - name: Enable filtering with custom rules
+      pumphouse_p.adguard.adguard_home_filtering:
+        username: "{{ adguard_username }}"
+        password: "{{ adguard_password }}"
+        url: "{{ adguard_url }}"
+        enabled: true
+        rules:
+          - "# Custom ad blocking rules"
+          - "||ads.example.com^"
+          - "||tracking.example.net^"
+          - "||analytics.example.org^"
+          - "# Allow specific subdomain"
+          - "@@||allowed.example.com^"
+          - "# Block by IP"
+          - "127.0.0.1 badsite.com"
+
+    # Create clients with different settings
+    - name: Create kids device client
+      pumphouse_p.adguard.adguard_home_client:
+        username: "{{ adguard_username }}"
+        password: "{{ adguard_password }}"
+        url: "{{ adguard_url }}"
+        name: "Kids iPad"
+        ids:
+          - "192.168.1.100"
+          - "AA:BB:CC:DD:EE:FF"
+        filtering_enabled: true
+        parental_enabled: true
+        safebrowsing_enabled: true
+        safesearch_enabled: true
+        use_global_blocked_services: false
+        blocked_services:
+          - "tiktok"
+          - "snapchat"
+          - "instagram"
+          - "youtube"
+        tags:
+          - "family"
+          - "kids"
+        state: present
+
+    - name: Create teen device client
+      pumphouse_p.adguard.adguard_home_client:
+        username: "{{ adguard_username }}"
+        password: "{{ adguard_password }}"
+        url: "{{ adguard_url }}"
+        name: "Teen Laptop"
+        ids:
+          - "192.168.1.101"
+        filtering_enabled: true
+        safebrowsing_enabled: true
+        safesearch_enabled: true
+        blocked_services:
+          - "tiktok"
+        tags:
+          - "family"
+          - "teens"
+        state: present
+
+    - name: Create work device client
+      pumphouse_p.adguard.adguard_home_client:
+        username: "{{ adguard_username }}"
+        password: "{{ adguard_password }}"
+        url: "{{ adguard_url }}"
+        name: "Work Laptop"
+        ids:
+          - "192.168.1.102"
+        filtering_enabled: true
+        safebrowsing_enabled: true
+        use_global_settings: false
+        upstreams:
+          - "1.1.1.1"
+          - "1.0.0.1"
+        tags:
+          - "work"
+        state: present
+
+    - name: Create guest device
+      pumphouse_p.adguard.adguard_home_client:
+        username: "{{ adguard_username }}"
+        password: "{{ adguard_password }}"
+        url: "{{ adguard_url }}"
+        name: "Guest Network"
+        ids:
+          - "192.168.1.0/24"
+        use_global_settings: true
+        tags:
+          - "guest"
+        state: present
+
+    # Configure DNS rewrites for local services
+    - name: Add DNS rewrite for local server
+      pumphouse_p.adguard.adguard_home_rewrite:
+        username: "{{ adguard_username }}"
+        password: "{{ adguard_password }}"
+        url: "{{ adguard_url }}"
+        domain: "server.local"
+        answer: "192.168.1.10"
+        state: present
+
+    - name: Add DNS rewrite for NAS
+      pumphouse_p.adguard.adguard_home_rewrite:
+        username: "{{ adguard_username }}"
+        password: "{{ adguard_password }}"
+        url: "{{ adguard_url }}"
+        domain: "nas.local"
+        answer: "192.168.1.20"
+        state: present
+
+    - name: Add DNS rewrite for Home Assistant
+      pumphouse_p.adguard.adguard_home_rewrite:
+        username: "{{ adguard_username }}"
+        password: "{{ adguard_password }}"
+        url: "{{ adguard_url }}"
+        domain: "homeassistant.local"
+        answer: "192.168.1.30"
+        state: present
+
+    - name: Add DNS rewrite for router
+      pumphouse_p.adguard.adguard_home_rewrite:
+        username: "{{ adguard_username }}"
+        password: "{{ adguard_password }}"
+        url: "{{ adguard_url }}"
+        domain: "router.local"
+        answer: "192.168.1.1"
+        state: present
+
+    # Get final status
+    - name: Get updated AdGuard Home info
+      pumphouse_p.adguard.adguard_home_info:
+        username: "{{ adguard_username }}"
+        password: "{{ adguard_password }}"
+        url: "{{ adguard_url }}"
+      register: final_info
+
+    - name: Display configuration summary
+      ansible.builtin.debug:
+        msg: |
+          ========================================
+          AdGuard Home Configuration Complete
+          ========================================
+
+          Protection:
+          - Parental Control:  {{ final_info.protection_status.parental_enabled }}
+          - Safe Browsing:     {{ final_info.protection_status.safebrowsing_enabled }}
+          - Safe Search:       {{ final_info.protection_status.safesearch_enabled }}
+
+          Filtering:
+          - Filtering Enabled: {{ final_info.filtering_status.enabled }}
+          - Custom Rules:      {{ final_info.filtering_status.user_rules | default([]) | length }}
+
+          Clients Configured:
+          - Kids iPad (parental controls, blocked services)
+          - Teen Laptop (safe search, limited blocking)
+          - Work Laptop (custom DNS servers)
+          - Guest Network (global settings)
+
+          DNS Rewrites:
+          - server.local → 192.168.1.10
+          - nas.local → 192.168.1.20
+          - homeassistant.local → 192.168.1.30
+          - router.local → 192.168.1.1
+
+          Statistics:
+          - Total Queries:     {{ final_info.statistics.num_dns_queries }}
+          - Blocked Queries:   {{ final_info.statistics.num_blocked_filtering }}
+
+          ========================================

@@ -1,191 +1,311 @@
-# AdGuard DNS Ansible Module Examples
+# AdGuard Home Ansible Module Examples
 
-This directory contains example playbooks demonstrating how to use the AdGuard DNS Ansible modules.
+This directory contains example playbooks demonstrating how to use the AdGuard Home Ansible modules.
 
 ## Prerequisites
 
-1. **AdGuard DNS Account**: Sign up at [https://adguard-dns.io](https://adguard-dns.io)
-2. **API Key**: Generate an API key from your AdGuard DNS account settings
-3. **Ansible Collection**: Install this collection
+1. **AdGuard Home**: Running instance (self-hosted)
+2. **Admin Credentials**: Username and password from initial setup
+3. **Ansible Collection**: This collection installed
+
+## Installation
+
+### Install AdGuard Home
+
+```bash
+# Linux/macOS Quick Install
+curl -s -S -L https://raw.githubusercontent.com/AdguardTeam/AdGuardHome/master/scripts/install.sh | sh -s -- -v
+
+# Docker
+docker run --name adguardhome \
+  -v /path/to/workdir:/opt/adguardhome/work \
+  -v /path/to/confdir:/opt/adguardhome/conf \
+  -p 53:53/tcp -p 53:53/udp \
+  -p 3000:3000/tcp \
+  --restart unless-stopped \
+  adguard/adguardhome
+```
+
+### Complete Initial Setup
+
+1. Open `http://localhost:3000` (or your server's IP)
+2. Follow the setup wizard
+3. Create admin username and password
+4. Save your credentials!
 
 ## Authentication
 
-All modules require an API key. You can provide it in three ways:
+AdGuard Home uses **basic authentication** (username and password), not API keys.
 
-1. **Environment variable** (recommended):
-   ```bash
-   export ADGUARD_API_KEY="your-api-key-here"
-   ```
+### Method 1: Environment Variables (Recommended)
 
-2. **Direct parameter**:
-   ```yaml
-   - name: Example task
-     pumphouse_p.adguard.adguard_dns_device:
-       api_key: "your-api-key-here"
-       # ... other parameters
-   ```
-
-3. **Ansible vault**:
-   ```yaml
-   - name: Example task
-     pumphouse_p.adguard.adguard_dns_device:
-       api_key: "{{ adguard_api_key }}"
-       # ... other parameters
-   ```
-
-## Available Modules
-
-### Management Modules
-
-- **adguard_dns_device** - Manage devices (create, update, delete)
-- **adguard_dns_server** - Manage DNS servers/profiles
-- **adguard_dns_device_settings** - Configure device-specific settings
-- **adguard_dns_server_settings** - Configure DNS server settings
-- **adguard_dns_ipv4** - Manage dedicated IPv4 addresses
-
-### Information Modules
-
-- **adguard_dns_account_info** - Get account limits and usage
-- **adguard_dns_filter_lists_info** - Get available filter lists
-- **adguard_dns_web_services_info** - Get blockable web services
-
-## Quick Start Examples
-
-### 1. Create a Device
-
-```yaml
-- name: Create an iPhone device
-  pumphouse_p.adguard.adguard_dns_device:
-    api_key: "{{ lookup('env', 'ADGUARD_API_KEY') }}"
-    name: "My iPhone"
-    device_type: IOS
-    dns_server_id: "default-server-id"
-    state: present
-  register: device
-
-- name: Show DNS configuration
-  ansible.builtin.debug:
-    var: device.device.dns_addresses
+```bash
+export ADGUARD_USERNAME="admin"
+export ADGUARD_PASSWORD="your-password"
+export ADGUARD_URL="http://192.168.1.1:3000"
 ```
 
-### 2. Create and Configure a DNS Profile
+### Method 2: Direct in Playbook
 
 ```yaml
-- name: Create family DNS profile
-  pumphouse_p.adguard.adguard_dns_server:
-    api_key: "{{ lookup('env', 'ADGUARD_API_KEY') }}"
-    name: "Family Profile"
-    state: present
-  register: profile
+- name: Example task
+  pumphouse_p.adguard.adguard_home_client:
+    username: "admin"
+    password: "your-password"
+    url: "http://192.168.1.1:3000"
+    # ... other parameters
+```
 
-- name: Enable parental controls
-  pumphouse_p.adguard.adguard_dns_server_settings:
-    api_key: "{{ lookup('env', 'ADGUARD_API_KEY') }}"
-    dns_server_id: "{{ profile.dns_server_id }}"
-    protection_enabled: true
+### Method 3: Ansible Vault
+
+```bash
+# Create encrypted variables
+ansible-vault create group_vars/all/vault.yml
+
+# Add credentials:
+vault_adguard_username: admin
+vault_adguard_password: your-password
+vault_adguard_url: http://192.168.1.1:3000
+```
+
+## Available Examples
+
+### 1. Test Connection
+
+**File**: [adguard_home_test.yml](./adguard_home_test.yml)
+
+Tests your connection and displays AdGuard Home status and statistics.
+
+```bash
+ansible-playbook adguard_home_test.yml
+```
+
+### 2. Complete Setup
+
+**File**: [adguard_home_complete_setup.yml](./adguard_home_complete_setup.yml)
+
+Comprehensive example demonstrating:
+- Enabling protection features
+- Setting custom filtering rules
+- Creating clients with different settings
+- Configuring DNS rewrites
+
+```bash
+ansible-playbook adguard_home_complete_setup.yml
+```
+
+## Quick Examples
+
+### Enable Protection Features
+
+```yaml
+- name: Enable all protection
+  pumphouse_p.adguard.adguard_home_protection:
+    username: "{{ adguard_username }}"
+    password: "{{ adguard_password }}"
+    url: "{{ adguard_url }}"
     parental_enabled: true
-    block_adult_websites: true
-    safe_search_enabled: true
+    safebrowsing_enabled: true
+    safesearch_enabled: true
 ```
 
-### 3. Enable Custom Filters
+### Add Filtering Rules
 
 ```yaml
-- name: Get available filters
-  pumphouse_p.adguard.adguard_dns_filter_lists_info:
-    api_key: "{{ lookup('env', 'ADGUARD_API_KEY') }}"
-  register: filters
-
-- name: Enable AdGuard DNS filter
-  pumphouse_p.adguard.adguard_dns_server_settings:
-    api_key: "{{ lookup('env', 'ADGUARD_API_KEY') }}"
-    dns_server_id: "your-server-id"
-    filter_lists_enabled: true
-    filter_lists:
-      - filter_id: "adguard_dns_filter"
-        enabled: true
+- name: Set custom rules
+  pumphouse_p.adguard.adguard_home_filtering:
+    username: "{{ adguard_username }}"
+    password: "{{ adguard_password }}"
+    url: "{{ adguard_url }}"
+    enabled: true
+    rules:
+      - "||ads.example.com^"
+      - "||tracking.example.net^"
+      - "@@||allowed.example.com^"
 ```
 
-### 4. Block Social Media Services
+### Create a Client
 
 ```yaml
-- name: Get available services
-  pumphouse_p.adguard.adguard_dns_web_services_info:
-    api_key: "{{ lookup('env', 'ADGUARD_API_KEY') }}"
-  register: services
-
-- name: Block TikTok and Instagram
-  pumphouse_p.adguard.adguard_dns_server_settings:
-    api_key: "{{ lookup('env', 'ADGUARD_API_KEY') }}"
-    dns_server_id: "your-server-id"
+- name: Create kids device
+  pumphouse_p.adguard.adguard_home_client:
+    username: "{{ adguard_username }}"
+    password: "{{ adguard_password }}"
+    url: "{{ adguard_url }}"
+    name: "Kids iPad"
+    ids:
+      - "192.168.1.100"
+    filtering_enabled: true
     parental_enabled: true
+    safesearch_enabled: true
     blocked_services:
-      - id: "tiktok"
-        enabled: true
-      - id: "instagram"
-        enabled: true
+      - "tiktok"
+      - "instagram"
+    state: present
 ```
 
-### 5. Check Account Limits
+### Add DNS Rewrite
 
 ```yaml
-- name: Check account limits
-  pumphouse_p.adguard.adguard_dns_account_info:
-    api_key: "{{ lookup('env', 'ADGUARD_API_KEY') }}"
-  register: account
-
-- name: Display device usage
-  ansible.builtin.debug:
-    msg: "Using {{ account.limits.devices.used }} of {{ account.limits.devices.limit }} devices"
+- name: Add local DNS entry
+  pumphouse_p.adguard.adguard_home_rewrite:
+    username: "{{ adguard_username }}"
+    password: "{{ adguard_password }}"
+    url: "{{ adguard_url }}"
+    domain: "server.local"
+    answer: "192.168.1.10"
+    state: present
 ```
 
-## Complete Example
+### Get Statistics
 
-See [complete_setup.yml](./complete_setup.yml) for a comprehensive example that demonstrates:
+```yaml
+- name: Get stats
+  pumphouse_p.adguard.adguard_home_info:
+    username: "{{ adguard_username }}"
+    password: "{{ adguard_password }}"
+    url: "{{ adguard_url }}"
+  register: stats
 
-- Creating multiple DNS profiles
-- Configuring parental controls and safe browsing
-- Creating devices for different platforms
-- Allocating and linking dedicated IPv4 addresses
-- Enabling custom filters and blocking services
+- name: Display blocked queries
+  debug:
+    msg: "Blocked: {{ stats.statistics.num_blocked_filtering }}"
+```
 
 ## Running the Examples
 
-```bash
-# Set your API key
-export ADGUARD_API_KEY="your-api-key-here"
-
-# Run the complete setup example
-ansible-playbook complete_setup.yml
-
-# Run with check mode to see what would change
-ansible-playbook complete_setup.yml --check
-
-# Run with increased verbosity
-ansible-playbook complete_setup.yml -v
-```
-
-## Module Documentation
-
-For detailed module documentation, use:
+### Basic Execution
 
 ```bash
-ansible-doc pumphouse_p.adguard.adguard_dns_device
-ansible-doc pumphouse_p.adguard.adguard_dns_server
-ansible-doc pumphouse_p.adguard.adguard_dns_server_settings
-# ... etc
+ansible-playbook adguard_home_test.yml
 ```
+
+### With Check Mode (Dry Run)
+
+```bash
+ansible-playbook adguard_home_complete_setup.yml --check
+```
+
+### With Verbose Output
+
+```bash
+ansible-playbook adguard_home_complete_setup.yml -v
+```
+
+### With Extra Verbosity for Debugging
+
+```bash
+ansible-playbook adguard_home_complete_setup.yml -vvv
+```
+
+## Module Reference
+
+### Management Modules
+
+- **adguard_home_client** - Manage clients (devices) with custom settings
+- **adguard_home_filtering** - Manage filtering rules
+- **adguard_home_protection** - Configure parental controls, safe browsing, safe search
+- **adguard_home_rewrite** - Manage DNS rewrite rules
+
+### Information Modules
+
+- **adguard_home_info** - Get status, statistics, and configuration
+
+## Common Use Cases
+
+### Home Network
+
+```yaml
+# Kids device with strict controls
+- pumphouse_p.adguard.adguard_home_client:
+    name: "Kids iPad"
+    ids: ["192.168.1.100"]
+    parental_enabled: true
+    safesearch_enabled: true
+    blocked_services: ["tiktok", "snapchat", "instagram"]
+
+# Guest network with basic filtering
+- pumphouse_p.adguard.adguard_home_client:
+    name: "Guest WiFi"
+    ids: ["192.168.2.0/24"]
+    use_global_settings: true
+```
+
+### Small Office
+
+```yaml
+# Work devices with custom DNS
+- pumphouse_p.adguard.adguard_home_client:
+    name: "Work Laptop"
+    ids: ["192.168.1.101"]
+    filtering_enabled: true
+    safebrowsing_enabled: true
+    upstreams: ["1.1.1.1", "8.8.8.8"]
+
+# Block distracting services
+- pumphouse_p.adguard.adguard_home_filtering:
+    enabled: true
+    rules:
+      - "||facebook.com^"
+      - "||reddit.com^"
+      - "||twitter.com^"
+```
+
+### Homelab
+
+```yaml
+# DNS rewrites for local services
+- pumphouse_p.adguard.adguard_home_rewrite:
+    domain: "{{ item.domain }}"
+    answer: "{{ item.ip }}"
+  loop:
+    - { domain: "nas.local", ip: "192.168.1.10" }
+    - { domain: "homeassistant.local", ip: "192.168.1.20" }
+    - { domain: "jellyfin.local", ip: "192.168.1.30" }
+```
+
+## Troubleshooting
+
+### Connection Issues
+
+```bash
+# Test connection
+ansible-playbook adguard_home_test.yml -vvv
+
+# Check AdGuard Home is running
+sudo systemctl status AdGuardHome
+
+# Verify port is open
+netstat -tuln | grep 3000
+```
+
+### Common Errors
+
+**"Connection refused"**
+- AdGuard Home is not running or wrong port
+- Check firewall rules
+- Verify URL is correct
+
+**"401 Unauthorized"**
+- Wrong username or password
+- Try logging in via web interface first
+
+**"SSL Error"**
+- Using HTTPS with self-signed cert
+- Add `validate_certs: false` to module parameters
 
 ## Tips
 
-1. **Use check mode** to preview changes before applying them
-2. **Store API keys securely** using Ansible Vault or environment variables
-3. **Check account limits** before creating resources to avoid hitting limits
-4. **Use tags** in playbooks to run specific tasks
-5. **Register results** to capture device IDs and DNS URLs for documentation
+1. **Test First**: Always run `adguard_home_test.yml` before making changes
+2. **Use Check Mode**: Run with `--check` to preview changes
+3. **Secure Credentials**: Use Ansible Vault for passwords
+4. **Tag Tasks**: Use tags for selective execution
+5. **Backup Config**: Backup AdGuard Home before automation
 
-## Resources
+## Getting Help
 
-- [AdGuard DNS API Documentation](https://api.adguard-dns.io/static/api/API.html)
-- [AdGuard DNS Website](https://adguard-dns.io)
-- [Collection Repository](https://github.com/pumphouse-p/pumphouse_p.adguard)
+- **Module Docs**: `ansible-doc pumphouse_p.adguard.adguard_home_<module>`
+- **Collection README**: See main [README.md](../../README.md)
+- **Getting Started**: See [GETTING_STARTED.md](../GETTING_STARTED.md)
+- **AdGuard Home Docs**: [github.com/AdguardTeam/AdGuardHome/wiki](https://github.com/AdguardTeam/AdGuardHome/wiki)
+- **Issues**: [GitHub Issues](https://github.com/pumphouse-p/pumphouse_p.adguard/issues)
