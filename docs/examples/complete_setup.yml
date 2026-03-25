@@ -1,0 +1,171 @@
+---
+# Complete AdGuard DNS Setup Example
+# This playbook demonstrates how to use all AdGuard DNS modules together
+
+- name: Configure AdGuard DNS
+  hosts: localhost
+  gather_facts: false
+  vars:
+    adguard_api_key: "{{ lookup('env', 'ADGUARD_API_KEY') }}"
+
+  tasks:
+    # Get account information
+    - name: Check account limits
+      pumphouse_p.adguard.adguard_dns_account_info:
+        api_key: "{{ adguard_api_key }}"
+      register: account_info
+
+    - name: Display account limits
+      ansible.builtin.debug:
+        msg: "Devices: {{ account_info.limits.devices.used }}/{{ account_info.limits.devices.limit }}"
+
+    # Create DNS server (profile)
+    - name: Create family DNS profile
+      pumphouse_p.adguard.adguard_dns_server:
+        api_key: "{{ adguard_api_key }}"
+        name: "Family Profile"
+        state: present
+      register: family_profile
+
+    - name: Create work DNS profile
+      pumphouse_p.adguard.adguard_dns_server:
+        api_key: "{{ adguard_api_key }}"
+        name: "Work Profile"
+        state: present
+      register: work_profile
+
+    # Configure DNS server settings
+    - name: Configure family profile with parental controls
+      pumphouse_p.adguard.adguard_dns_server_settings:
+        api_key: "{{ adguard_api_key }}"
+        dns_server_id: "{{ family_profile.dns_server_id }}"
+        protection_enabled: true
+        block_chrome_prefetch: true
+        block_private_relay: false
+        ip_log_enabled: false
+        safebrowsing_enabled: true
+        block_dangerous_domains: true
+        block_newly_registered_domains: true
+        parental_enabled: true
+        block_adult_websites: true
+        safe_search_enabled: true
+        youtube_safe_search_enabled: true
+        filter_lists_enabled: true
+        filter_lists:
+          - filter_id: "adguard_dns_filter"
+            enabled: true
+          - filter_id: "adaway"
+            enabled: true
+        blocked_services:
+          - id: "tiktok"
+            enabled: true
+          - id: "snapchat"
+            enabled: true
+
+    - name: Configure work profile for security
+      pumphouse_p.adguard.adguard_dns_server_settings:
+        api_key: "{{ adguard_api_key }}"
+        dns_server_id: "{{ work_profile.dns_server_id }}"
+        protection_enabled: true
+        block_chrome_prefetch: true
+        safebrowsing_enabled: true
+        block_dangerous_domains: true
+        block_newly_registered_domains: true
+        filter_lists_enabled: true
+        filter_lists:
+          - filter_id: "adguard_dns_filter"
+            enabled: true
+        user_rules_enabled: true
+        user_rules:
+          - "||example-blocked-site.com^"
+          - "@@||allowed-subdomain.example.com^"
+
+    # Create devices
+    - name: Create iPhone device
+      pumphouse_p.adguard.adguard_dns_device:
+        api_key: "{{ adguard_api_key }}"
+        name: "Family iPhone"
+        device_type: IOS
+        dns_server_id: "{{ family_profile.dns_server_id }}"
+        state: present
+      register: iphone_device
+
+    - name: Create laptop device
+      pumphouse_p.adguard.adguard_dns_device:
+        api_key: "{{ adguard_api_key }}"
+        name: "Work Laptop"
+        device_type: WINDOWS
+        dns_server_id: "{{ work_profile.dns_server_id }}"
+        state: present
+      register: laptop_device
+
+    - name: Create router device
+      pumphouse_p.adguard.adguard_dns_device:
+        api_key: "{{ adguard_api_key }}"
+        name: "Home Router"
+        device_type: ROUTER
+        dns_server_id: "{{ family_profile.dns_server_id }}"
+        state: present
+      register: router_device
+
+    # Configure device settings
+    - name: Enable protection on iPhone
+      pumphouse_p.adguard.adguard_dns_device_settings:
+        api_key: "{{ adguard_api_key }}"
+        device_id: "{{ iphone_device.device_id }}"
+        protection_enabled: true
+        detect_doh_auth_only: false
+
+    # Allocate and link dedicated IPv4
+    - name: Allocate dedicated IPv4 for router
+      pumphouse_p.adguard.adguard_dns_ipv4:
+        api_key: "{{ adguard_api_key }}"
+        state: allocated
+      register: dedicated_ip
+
+    - name: Link IPv4 to router
+      pumphouse_p.adguard.adguard_dns_ipv4:
+        api_key: "{{ adguard_api_key }}"
+        state: linked
+        ip: "{{ dedicated_ip.ipv4.ip }}"
+        device_id: "{{ router_device.device_id }}"
+
+    # Get information modules
+    - name: Get available filter lists
+      pumphouse_p.adguard.adguard_dns_filter_lists_info:
+        api_key: "{{ adguard_api_key }}"
+      register: filter_lists
+
+    - name: Display available filters
+      ansible.builtin.debug:
+        msg: "{{ item.name }} ({{ item.filter_id }})"
+      loop: "{{ filter_lists.filter_lists | default([]) }}"
+      loop_control:
+        label: "{{ item.filter_id }}"
+
+    - name: Get available web services
+      pumphouse_p.adguard.adguard_dns_web_services_info:
+        api_key: "{{ adguard_api_key }}"
+      register: web_services
+
+    - name: Display blockable services
+      ansible.builtin.debug:
+        msg: "{{ item.name }} ({{ item.id }})"
+      loop: "{{ web_services.web_services | default([]) }}"
+      loop_control:
+        label: "{{ item.id }}"
+      when: web_services.service_count > 0
+
+    # Display DNS configuration URLs
+    - name: Show device DNS URLs
+      ansible.builtin.debug:
+        msg: |
+          Device: {{ item.name }}
+          DNS-over-HTTPS: {{ item.dns_addresses.dns_over_https_url }}
+          DNS-over-TLS: {{ item.dns_addresses.dns_over_tls_url }}
+      loop:
+        - "{{ iphone_device.device }}"
+        - "{{ laptop_device.device }}"
+        - "{{ router_device.device }}"
+      loop_control:
+        label: "{{ item.name }}"

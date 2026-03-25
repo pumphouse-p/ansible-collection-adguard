@@ -1,0 +1,6 @@
+---
+requires_ansible: '>=2.11.0'
+plugin_routing:
+  modules:
+    adguard_dns:
+      redirect: pumphouse_p.adguard.adguard_dns

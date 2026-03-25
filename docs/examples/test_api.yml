@@ -1,0 +1,87 @@
+---
+# AdGuard DNS API Test Playbook
+# Use this to validate your API key and test basic functionality
+
+- name: Test AdGuard DNS API Connection
+  hosts: localhost
+  gather_facts: false
+  vars:
+    adguard_api_key: "{{ lookup('env', 'ADGUARD_API_KEY') }}"
+
+  tasks:
+    - name: Verify API key is set
+      ansible.builtin.assert:
+        that:
+          - adguard_api_key is defined
+          - adguard_api_key | length > 0
+        fail_msg: "ADGUARD_API_KEY environment variable is not set"
+        success_msg: "API key found"
+
+    - name: Test API connection - Get account limits
+      pumphouse_p.adguard.adguard_dns_account_info:
+        api_key: "{{ adguard_api_key }}"
+      register: account
+      failed_when: false
+
+    - name: Verify API connection successful
+      ansible.builtin.assert:
+        that:
+          - account is succeeded
+          - account.limits is defined
+        fail_msg: "Failed to connect to AdGuard DNS API. Check your API key."
+        success_msg: "Successfully connected to AdGuard DNS API"
+
+    - name: Display account information
+      ansible.builtin.debug:
+        msg: |
+          ========================================
+          AdGuard DNS Account Information
+          ========================================
+
+          Devices:         {{ account.limits.devices.used }} / {{ account.limits.devices.limit }}
+          DNS Servers:     {{ account.limits.dns_servers.used }} / {{ account.limits.dns_servers.limit }}
+          Dedicated IPv4:  {{ account.limits.dedicated_ipv4.used }} / {{ account.limits.dedicated_ipv4.limit }}
+          User Rules:      {{ account.limits.user_rules.used }} / {{ account.limits.user_rules.limit }}
+          Access Rules:    {{ account.limits.access_rules.used }} / {{ account.limits.access_rules.limit }}
+          Requests:        {{ account.limits.requests.used }} / {{ account.limits.requests.limit }}
+
+          ========================================
+
+    - name: Get available filter lists
+      pumphouse_p.adguard.adguard_dns_filter_lists_info:
+        api_key: "{{ adguard_api_key }}"
+      register: filters
+
+    - name: Display filter count
+      ansible.builtin.debug:
+        msg: "Available filter lists: {{ filters.filter_count }}"
+
+    - name: Get available web services
+      pumphouse_p.adguard.adguard_dns_web_services_info:
+        api_key: "{{ adguard_api_key }}"
+      register: services
+
+    - name: Display service count
+      ansible.builtin.debug:
+        msg: "Blockable web services: {{ services.service_count }}"
+
+    - name: Summary
+      ansible.builtin.debug:
+        msg: |
+          ========================================
+          API Test Summary
+          ========================================
+
+          ✓ API connection successful
+          ✓ Account limits retrieved
+          ✓ {{ filters.filter_count }} filter lists available
+          ✓ {{ services.service_count }} web services can be blocked
+
+          You can now use the AdGuard DNS modules!
+
+          Next steps:
+          1. Review examples in docs/examples/
+          2. Run complete_setup.yml for a full demo
+          3. Check module docs: ansible-doc pumphouse_p.adguard.<module_name>
+
+          ========================================

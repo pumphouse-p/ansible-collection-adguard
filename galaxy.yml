@@ -1,0 +1,21 @@
+---
+namespace: pumphouse_p
+name: adguard
+version: 1.0.0
+readme: README.md
+authors:
+  - Devin Parrish (https://github.com/pumphouse-p)
+description: null
+license: [Apache-2.0]
+tags:
+  - community
+  - adguard
+  - dns
+  - network
+  - networking
+dependencies: {}
+repository: https://github.com/pumphouse-p/ansible-collection-adguard
+documentation: https://github.com/pumphouse-p/ansible-collection-adguard
+homepage: https://github.com/pumphouse-p/ansible-collection-adguard
+issues: https://github.com/pumphouse-p/ansible-collection-adguard
+build_ignore: []
