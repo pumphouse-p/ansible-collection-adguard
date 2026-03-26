@@ -1,7 +1,7 @@
 # Ansible Collection - pumphouse_p.adguard
 
-[![Build and Publish](https://github.com/pumphouse-p/pumphouse_p.adguard/workflows/Build%20and%20Publish%20Collection%20to%20Ansible%20Galaxy/badge.svg)](https://github.com/pumphouse-p/pumphouse_p.adguard/actions)
-[![Test](https://github.com/pumphouse-p/pumphouse_p.adguard/workflows/Test%20Collection/badge.svg)](https://github.com/pumphouse-p/pumphouse_p.adguard/actions)
+[![Build and Publish](https://github.com/pumphouse-p/ansible-collection-adguard/workflows/Build%20and%20Publish%20Collection%20to%20Ansible%20Galaxy/badge.svg)](https://github.com/pumphouse-p/ansible-collection-adguard/actions)
+[![Test](https://github.com/pumphouse-p/ansible-collection-adguard/workflows/Test%20Collection/badge.svg)](https://github.com/pumphouse-p/ansible-collection-adguard/actions)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
 Ansible collection for managing [AdGuard Home](https://adguard.com/adguard-home) - a network-wide software for blocking ads and tracking that you self-host on your own server.
@@ -40,8 +40,8 @@ ansible-galaxy collection install pumphouse_p.adguard
 ### From Source
 
 ```bash
-git clone https://github.com/pumphouse-p/pumphouse_p.adguard.git
-cd pumphouse_p.adguard
+git clone https://github.com/pumphouse-p/ansible-collection-adguard.git
+cd ansible-collection-adguard
 ansible-galaxy collection build
 ansible-galaxy collection install pumphouse_p-adguard-*.tar.gz
 ```
