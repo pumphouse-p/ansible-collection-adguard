@@ -1,0 +1,35 @@
+---
+# .ansible-lint configuration
+
+profile: production  # min, basic, moderate, safety, shared, production
+
+# Exclude paths
+exclude_paths:
+  - .git/
+  - .github/
+  - .cache/
+  - tests/output/
+  - '*.tar.gz'
+
+# Enable specific rules (optional)
+# enable_list:
+#   - no-changed-when
+
+# Skip specific rules
+skip_list:
+  - yaml[line-length]  # Already handled by yamllint
+  - name[casing]       # Allow flexible naming
+  - fqcn[action-core]  # Allow core modules without FQCN
+
+# Warn on specific rules instead of failing
+warn_list:
+  - experimental
+  - ignore-errors
+  - no-handler
+
+# Set offline mode if you don't want to check for updates
+offline: false
+
+# Use specific Ansible configuration
+# extra_vars:
+#   ansible_python_interpreter: /usr/bin/python3

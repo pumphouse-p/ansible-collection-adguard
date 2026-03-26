@@ -1,5 +1,9 @@
 # Ansible Collection - pumphouse_p.adguard
 
+[![Build and Publish](https://github.com/pumphouse-p/pumphouse_p.adguard/workflows/Build%20and%20Publish%20Collection%20to%20Ansible%20Galaxy/badge.svg)](https://github.com/pumphouse-p/pumphouse_p.adguard/actions)
+[![Test](https://github.com/pumphouse-p/pumphouse_p.adguard/workflows/Test%20Collection/badge.svg)](https://github.com/pumphouse-p/pumphouse_p.adguard/actions)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+
 Ansible collection for managing [AdGuard Home](https://adguard.com/adguard-home) - a network-wide software for blocking ads and tracking that you self-host on your own server.
 
 ## Overview
@@ -316,6 +320,43 @@ ansible-playbook docs/examples/adguard_home_complete_setup.yml -v
 - ✅ **Protection Features** - Parental controls, safe browsing, safe search
 - ✅ **DNS Rewrites** - Local hostname resolution
 - ✅ **Statistics** - Query logs and blocking statistics
+- ✅ **Automated CI/CD** - GitHub Actions for testing and publishing
+
+## CI/CD and Publishing
+
+This collection uses GitHub Actions for automated testing and publishing:
+
+### Automated Workflows
+
+- **🚀 Publish Workflow**: Automatically builds and publishes to Ansible Galaxy on push to `main`
+- **🧪 Test Workflow**: Runs sanity tests, linting, and builds on PRs and pushes
+- **📦 Multi-version Testing**: Tests against Ansible 2.15, 2.16, 2.17, and devel
+
+### Publishing to Galaxy
+
+The collection is automatically published to Ansible Galaxy when code is pushed to the `main` branch. To enable publishing:
+
+1. Get your [Ansible Galaxy API key](https://galaxy.ansible.com)
+2. Add it as a repository secret named `GALAXY_API_KEY`
+3. See [.github/PUBLISHING.md](.github/PUBLISHING.md) for detailed instructions
+
+### Local Testing
+
+Before pushing, test locally:
+
+```bash
+# Build collection
+ansible-galaxy collection build --force
+
+# Run sanity tests
+ansible-test sanity --docker -v
+
+# Run linters
+yamllint .
+ansible-lint
+```
+
+See [.github/workflows/README.md](.github/workflows/README.md) for more information about the CI/CD pipeline.
 
 ## Common Use Cases
 
